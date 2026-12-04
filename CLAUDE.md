@@ -65,7 +65,7 @@ In region mode, `organizationId` is optional and `resolveOrganizationId(undefine
 ## Adding a tool
 
 1. Add the operation in `operations/<area>/<file>.ts` and the input schema in `operations/<area>/types.ts`. Re-export the schema from `common/types.ts`.
-2. Add the descriptor to `tool-registry/<module>.ts` (`get*Tools()` array).
+2. Add the descriptor to `tool-registry/<module>.ts` (`get*Tools()` array), including `annotations` using `READ_ONLY_ANNOTATIONS`, `WRITE_ANNOTATIONS`, or `DESTRUCTIVE_ANNOTATIONS` from `common/toolAnnotations.ts`.
 3. Add a `case "<tool_name>":` to the matching `tool-handlers/<module>.ts` switch.
 4. If the tool belongs to a toolset that's a *bundle* of registry modules (e.g. `application-delivery`, `pipeline-management`, `project-management`, `code-management`), confirm both `common/toolsetManager.ts` (registry side) and `tool-handlers/index.ts → HANDLER_MAP` (handler side) include your module. Otherwise the tool will 404 when only that toolset is enabled.
 5. If the tool's path uses `repositoryId`, route it through `handleRepositoryIdEncoding()` to get correct slash encoding.

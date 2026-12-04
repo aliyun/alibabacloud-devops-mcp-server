@@ -18,7 +18,8 @@ const output = {
   tools: tools.map(tool => ({
     name: tool.name,
     description: tool.description,
-    inputSchema: tool.inputSchema
+    inputSchema: tool.inputSchema,
+    ...(tool.annotations ? { annotations: tool.annotations } : {})
   }))
 };
 
