@@ -25,6 +25,7 @@ This file provides guidance to iFlow Cli when working with code in this reposito
 - Use `npm run watch` during development for automatic recompilation
 - The server entry point is `index.ts` which exports all functionality as an MCP server
 - Build tool input schemas with `toInputSchema()` from `common/inputSchema.ts`, never `zodToJsonSchema` directly — it strips the redundant `$schema` and is the single place to trim context size across all ~200 tools
+- Every tool in `tool-registry/*.ts` must declare `annotations` using `READ_ONLY_ANNOTATIONS`, `WRITE_ANNOTATIONS`, or `DESTRUCTIVE_ANNOTATIONS` from `common/toolAnnotations.ts`
 - For ID-like inputs (`repositoryId`, `pipelineId`, `localId`, …) use `idParam()` from `common/zodHelpers.ts` rather than `z.string()`: Yunxiao IDs are numeric, models pass numbers, and a bare `z.string()` rejects them
 - To run in SSE mode during development: `node dist/index.js --sse`
 - To run in Streamable HTTP mode: `node dist/index.js --streamable-http` or `MCP_TRANSPORT=streamable-http`

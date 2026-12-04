@@ -10,6 +10,15 @@ export enum Toolset {
   TEST_MANAGEMENT = "test-management"
 }
 
+export interface ToolAnnotations {
+  [key: string]: unknown;
+  title?: string;
+  readOnlyHint?: boolean;
+  destructiveHint?: boolean;
+  idempotentHint?: boolean;
+  openWorldHint?: boolean;
+}
+
 // 定义工具接口（与MCP SDK中的Tool接口兼容，但更宽松以适应zodToJsonSchema的输出）
 export interface Tool {
   name: string;
@@ -27,14 +36,7 @@ export interface Tool {
     properties?: { [key: string]: unknown };
     required?: string[];
   };
-  annotations?: {
-    [key: string]: unknown;
-    title?: string;
-    readOnlyHint?: boolean;
-    destructiveHint?: boolean;
-    idempotentHint?: boolean;
-    openWorldHint?: boolean;
-  };
+  annotations?: ToolAnnotations;
   [key: string]: unknown;
 }
 
