@@ -6,6 +6,7 @@ import {
   CreateTestcaseRequestSchema,
   SearchTestcasesRequestSchema,
   GetTestcaseRequestSchema,
+  UpdateTestcaseRequestSchema,
   DeleteTestcaseRequestSchema,
   ListTestcaseCommentsRequestSchema,
   CreateTestcaseCommentRequestSchema,
@@ -53,6 +54,12 @@ export const getTestManagementTools = () => [
     name: 'get_testcase',
     description: '[test management] 获取测试用例信息',
     inputSchema: toInputSchema(GetTestcaseRequestSchema),
+  },
+  {
+    name: 'update_testcase',
+    description: '[test management] 更新已有测试用例，仅修改传入字段。标签和步骤均为整体替换，不支持变更目录',
+    inputSchema: toInputSchema(UpdateTestcaseRequestSchema),
+    annotations: { destructiveHint: true },
   },
   {
     name: 'delete_testcase',

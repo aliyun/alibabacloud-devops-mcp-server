@@ -5,6 +5,7 @@ import {
   createTestcase,
   searchTestcases,
   getTestcase,
+  updateTestcase,
   deleteTestcase,
   listTestcaseComments,
   createTestcaseComment,
@@ -14,6 +15,7 @@ import {
   CreateTestcaseRequestSchema,
   SearchTestcasesRequestSchema,
   GetTestcaseRequestSchema,
+  UpdateTestcaseRequestSchema,
   DeleteTestcaseRequestSchema,
   ListTestcaseCommentsRequestSchema,
   CreateTestcaseCommentRequestSchema,
@@ -89,6 +91,14 @@ export async function handleTestManagementTools(request: any) {
         content: [{ type: "text", text: JSON.stringify(getResult, null, 2) }],
       };
       
+    case 'update_testcase': {
+      const params = UpdateTestcaseRequestSchema.parse(request.params.arguments);
+      const result = await updateTestcase(params);
+      return {
+        content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+      };
+    }
+
     case 'delete_testcase':
       const deleteParams = DeleteTestcaseRequestSchema.parse(request.params.arguments);
       const deleteResult = await deleteTestcase(deleteParams);

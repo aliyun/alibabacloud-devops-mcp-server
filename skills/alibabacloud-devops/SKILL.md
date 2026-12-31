@@ -396,6 +396,7 @@ npx -y mcporter call --stdio "npx -y alibabacloud-devops-mcp-server" --env YUNXI
 | `create_testcase` | 创建测试用例 |
 | `search_testcases` | 搜索测试用例 |
 | `get_testcase` | 获取测试用例信息 |
+| `update_testcase` | 更新测试用例，仅修改传入字段，标签和步骤整体替换 |
 | `delete_testcase` | 删除测试用例 |
 
 #### 测试计划
