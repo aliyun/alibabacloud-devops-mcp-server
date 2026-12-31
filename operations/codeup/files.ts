@@ -1,5 +1,5 @@
 import { z } from "zod";
-import {yunxiaoRequest, buildUrl, pathEscape, isRegionEdition} from "../../common/utils.js";
+import { yunxiaoRequest, buildUrl, handleRepositoryIdEncoding, isRegionEdition } from "../../common/utils.js";
 import { resolveOrganizationId } from "../organization/organization.js";
 import { 
   FileContentSchema, 
@@ -8,33 +8,19 @@ import {
   FileInfoSchema
 } from "./types.js";
 
-// Common helper function to handle repositoryId and filePath encoding
-function handlePathEncoding(repositoryId: string, filePath: string): { encodedRepoId: string; encodedFilePath: string } {
-  let encodedRepoId = repositoryId;
-  let encodedFilePath = filePath;
-  
-  // 自动处理repositoryId中未编码的斜杠
-  if (repositoryId.includes("/")) {
-    // 发现未编码的斜杠，自动进行URL编码
-    const parts = repositoryId.split("/", 2);
-    if (parts.length === 2) {
-      const encodedRepoName = encodeURIComponent(parts[1]);
-      // 移除编码中的+号（空格被编码为+，但我们需要%20）
-      const formattedEncodedName = encodedRepoName.replace(/\+/g, "%20");
-      encodedRepoId = `${parts[0]}%2F${formattedEncodedName}`;
+// Accept either a repository-relative path or the entire path encoded once,
+// as documented by the MCP tools. Paths with literal separators are raw.
+function relativeFilePath(filePath: string): string {
+  let path = filePath;
+  if (!path.includes("/") && path.includes("%")) {
+    try {
+      path = decodeURIComponent(path);
+    } catch (error) {
+      // A raw filename such as "100%.txt" contains no valid URI escape.
+      if (!(error instanceof URIError)) throw error;
     }
   }
-
-  // 确保filePath已被URL编码
-  if (filePath.includes("/")) {
-    const startsWithSlash = filePath.startsWith("/");
-    if (startsWithSlash) {
-      encodedFilePath = encodedFilePath.substring(1);
-    }
-    encodedFilePath = encodeURIComponent(filePath);
-  }
-
-  return { encodedRepoId, encodedFilePath };
+  return path.replace(/^\/+/, "");
 }
 
 /**
@@ -51,26 +37,8 @@ export async function getFileBlobsFunc(
   ref: string
 ): Promise<z.infer<typeof FileContentSchema>> {
   const finalOrgId = await resolveOrganizationId(organizationId);
-  // const { encodedRepoId, encodedFilePath } = handlePathEncoding(repositoryId, filePath);
-  let encodedRepoId = repositoryId;
-  let encodedFilePath = filePath;
-  // 自动处理repositoryId中未编码的斜杠
-  if (repositoryId.includes("/")) {
-    // 发现未编码的斜杠，自动进行URL编码
-    const parts = repositoryId.split("/", 2);
-    if (parts.length === 2) {
-      const encodedRepoName = encodeURIComponent(parts[1]);
-      // 移除编码中的+号（空格被编码为+，但我们需要%20）
-      const formattedEncodedName = encodedRepoName.replace(/\+/g, "%20");
-      encodedRepoId = `${parts[0]}%2F${formattedEncodedName}`;
-    }
-  }
-
-  // 确保filePath已被URL编码
-  if (filePath.includes("/")) {
-    encodedFilePath = encodeURIComponent(filePath);
-  }
-
+  const encodedRepoId = handleRepositoryIdEncoding(repositoryId);
+  const encodedFilePath = encodeURIComponent(relativeFilePath(filePath));
   const baseUrl = isRegionEdition()
     ? `/oapi/v1/codeup/repositories/${encodedRepoId}/files/${encodedFilePath}`
     : `/oapi/v1/codeup/organizations/${finalOrgId}/repositories/${encodedRepoId}/files/${encodedFilePath}`;
@@ -110,32 +78,14 @@ export async function createFileFunc(
   encoding?: string
 ): Promise<z.infer<typeof CreateFileResponseSchema>> {
   const finalOrgId = await resolveOrganizationId(organizationId);
-  let encodedRepoId = repositoryId;
-  let encodedFilePath = filePath;
-
-  if (repositoryId.includes("/")) {
-    // 发现未编码的斜杠，自动进行URL编码
-    const parts = repositoryId.split("/", 2);
-    if (parts.length === 2) {
-      const encodedRepoName = encodeURIComponent(parts[1]);
-      // 移除编码中的+号（空格被编码为+，但我们需要%20）
-      const formattedEncodedName = encodedRepoName.replace(/\+/g, "%20");
-      encodedRepoId = `${parts[0]}%2F${formattedEncodedName}`;
-    }
-  }
-
-  // 确保filePath已被URL编码
-  if (filePath.includes("/")) {
-    encodedFilePath = pathEscape(filePath);
-  }
-
+  const encodedRepoId = handleRepositoryIdEncoding(repositoryId);
   const url = isRegionEdition()
     ? `/oapi/v1/codeup/repositories/${encodedRepoId}/files`
     : `/oapi/v1/codeup/organizations/${finalOrgId}/repositories/${encodedRepoId}/files`;
 
   const body = {
     branch: branch,
-    filePath: encodedFilePath,
+    filePath: relativeFilePath(filePath),
     content: content,
     commitMessage: commitMessage,
     encoding: encoding || "text"  // 默认使用text编码
@@ -169,28 +119,8 @@ export async function updateFileFunc(
   encoding?: string
 ): Promise<z.infer<typeof CreateFileResponseSchema>> {
   const finalOrgId = await resolveOrganizationId(organizationId);
-  //const { encodedRepoId, encodedFilePath } = handlePathEncoding(repositoryId, filePath);
-  let encodedRepoId = repositoryId;
-  let encodedFilePath = filePath;
-
-  // 自动处理repositoryId中未编码的斜杠
-  if (repositoryId.includes("/")) {
-    // 发现未编码的斜杠，自动进行URL编码
-    const parts = repositoryId.split("/", 2);
-    if (parts.length === 2) {
-      const encodedRepoName = encodeURIComponent(parts[1]);
-      // 移除编码中的+号（空格被编码为+，但我们需要%20）
-      const formattedEncodedName = encodedRepoName.replace(/\+/g, "%20");
-      encodedRepoId = `${parts[0]}%2F${formattedEncodedName}`;
-    }
-  }
-
-  // 确保filePath已被URL编码
-  if (filePath.includes("/")) {
-    const pathToEncode = filePath.startsWith("/") ? filePath.substring(1) : filePath;
-    encodedFilePath = encodeURIComponent(pathToEncode);
-  }
-
+  const encodedRepoId = handleRepositoryIdEncoding(repositoryId);
+  const encodedFilePath = encodeURIComponent(relativeFilePath(filePath));
   const url = isRegionEdition()
     ? `/oapi/v1/codeup/repositories/${encodedRepoId}/files/${encodedFilePath}`
     : `/oapi/v1/codeup/organizations/${finalOrgId}/repositories/${encodedRepoId}/files/${encodedFilePath}`;
@@ -226,25 +156,8 @@ export async function deleteFileFunc(
   branch: string
 ): Promise<z.infer<typeof DeleteFileResponseSchema>> {
   const finalOrgId = await resolveOrganizationId(organizationId);
-  let encodedRepoId = repositoryId;
-  let encodedFilePath = filePath;
-
-  if (repositoryId.includes("/")) {
-    // 发现未编码的斜杠，自动进行URL编码
-    const parts = repositoryId.split("/", 2);
-    if (parts.length === 2) {
-      const encodedRepoName = encodeURIComponent(parts[1]);
-      // 移除编码中的+号（空格被编码为+，但我们需要%20）
-      const formattedEncodedName = encodedRepoName.replace(/\+/g, "%20");
-      encodedRepoId = `${parts[0]}%2F${formattedEncodedName}`;
-    }
-  }
-
-  // 确保filePath已被URL编码
-  if (filePath.includes("/")) {
-    encodedFilePath = encodeURIComponent(filePath);
-  }
-
+  const encodedRepoId = handleRepositoryIdEncoding(repositoryId);
+  const encodedFilePath = encodeURIComponent(relativeFilePath(filePath));
   const baseUrl = isRegionEdition()
     ? `/oapi/v1/codeup/repositories/${encodedRepoId}/files/${encodedFilePath}`
     : `/oapi/v1/codeup/organizations/${finalOrgId}/repositories/${encodedRepoId}/files/${encodedFilePath}`;
@@ -281,19 +194,7 @@ export async function listFilesFunc(
   type?: string // Possible values: DIRECT, RECURSIVE, FLATTEN
 ): Promise<z.infer<typeof FileInfoSchema>[]> {
   const finalOrgId = await resolveOrganizationId(organizationId);
-  // 自动处理repositoryId中未编码的斜杠
-  let encodedRepoId = repositoryId;
-  if (repositoryId.includes("/")) {
-    // 发现未编码的斜杠，自动进行URL编码
-    const parts = repositoryId.split("/", 2);
-    if (parts.length === 2) {
-      const encodedRepoName = encodeURIComponent(parts[1]);
-      // 移除编码中的+号（空格被编码为+，但我们需要%20）
-      const formattedEncodedName = encodedRepoName.replace(/\+/g, "%20");
-      encodedRepoId = `${parts[0]}%2F${formattedEncodedName}`;
-    }
-  }
-
+  const encodedRepoId = handleRepositoryIdEncoding(repositoryId);
   const baseUrl = isRegionEdition()
     ? `/oapi/v1/codeup/repositories/${encodedRepoId}/files/tree`
     : `/oapi/v1/codeup/organizations/${finalOrgId}/repositories/${encodedRepoId}/files/tree`;
