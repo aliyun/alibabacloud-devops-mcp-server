@@ -390,21 +390,9 @@ export function pathEscape(filePath: string): string {
  * @returns Properly encoded repository ID
  */
 export function handleRepositoryIdEncoding(repositoryId: string): string {
-  let encodedRepoId = repositoryId;
-
-  // Automatically handle unencoded slashes in repositoryId
-  if (repositoryId.includes("/")) {
-    // Found unencoded slash, automatically URL encode it
-    const parts = repositoryId.split("/", 2);
-    if (parts.length === 2) {
-      const encodedRepoName = encodeURIComponent(parts[1]);
-      // Remove + signs from encoding (spaces are encoded as +, but we need %20)
-      const formattedEncodedName = encodedRepoName.replace(/\+/g, "%20");
-      encodedRepoId = `${parts[0]}%2F${formattedEncodedName}`;
-    }
-  }
-
-  return encodedRepoId;
+  // A repository can be nested under multiple groups. The complete path
+  // occupies one URL segment. Numeric IDs and already encoded paths pass through.
+  return repositoryId.includes("/") ? encodeURIComponent(repositoryId) : repositoryId;
 }
 
 /**

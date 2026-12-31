@@ -246,7 +246,7 @@ alibabacloud-devops-mcp-server集成了多种工具，包括：
 - `delete_branch`: 删除分支
 - `get_branch`: 获取分支信息
 - `list_branches`: 获取分支列表
-- `create_file`: 创建文件
+- `create_file`: 创建文件。文件操作可传入仓库相对路径（如 `文档/例 子.md`），也可将完整路径做一次 URL 编码。若文件名包含字面量 `%2F`，请在整条路径编码时将百分号编码为 `%25`。
 - `delete_file`: 删除文件
 - `get_file_blobs`: 获取文件内容
 - `list_files`: 查询文件树

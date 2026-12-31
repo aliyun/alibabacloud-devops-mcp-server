@@ -264,7 +264,7 @@ alibabacloud-devops-mcp-server integrates various tools, including:
 - `delete_branch`: Delete a branch
 - `get_branch`: Get branch information
 - `list_branches`: Get branch list
-- `create_file`: Create a file
+- `create_file`: Create a file. For file operations, pass a repository-relative path such as `文档/例 子.md` or encode the entire path once. To preserve a literal escape like `%2F` in a filename, encode its percent sign as `%25` when encoding the whole path.
 - `delete_file`: Delete a file
 - `get_file_blobs`: Get file content
 - `list_files`: Query file tree
