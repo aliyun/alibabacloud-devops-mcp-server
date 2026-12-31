@@ -424,6 +424,7 @@ alibabacloud-devops-mcp-server集成了多种工具，包括：
 - `create_testcase`: [测试管理] 创建测试用例
 - `search_testcases`: [测试管理] 搜索测试用例
 - `get_testcase`: [测试管理] 获取测试用例信息
+- `update_testcase`: [测试管理] 更新已有测试用例。只更新传入字段，标签和步骤整体替换。自定义字段通过 `customFieldValues` 传入，字段 ID 可由 `get_testcase_field_config` 获取。
 - `delete_testcase`: [测试管理] 删除测试用例
 - `list_test_plans`: [测试管理] 获取测试计划列表
 - `get_test_result_list`: [测试管理] 获取测试计划中测试用例列表

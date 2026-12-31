@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { idParam } from '../../common/zodHelpers.js';
 import { yunxiaoRequest, isRegionEdition } from '../../common/utils.js';
 import { resolveOrganizationId } from '../organization/organization.js';
 
@@ -175,6 +176,39 @@ export const GetTestcaseRequestSchema = z.object({
 
 export const GetTestcaseResponseSchema = TestcaseDTOSchema;
 
+// UpdateTestCase accepts a flat partial update. Keep custom fields grouped
+// at the MCP boundary to distinguish field IDs from tool parameters.
+const updateFields = z.object({
+  organizationId: idParam("组织ID，Region版可省略").optional(),
+  testRepoId: idParam("用例库唯一标识").refine(id => id.trim().length > 0),
+  testcaseId: idParam("用例唯一标识").refine(id => id.trim().length > 0),
+  subject: z.string().refine(value => value.trim().length > 0).optional().describe("标题，不可为空"),
+  assignedTo: idParam("负责人用户ID").optional(),
+  labels: z.union([z.array(idParam("标签ID")), z.string()]).optional().describe("整体替换标签，传空数组可清空"),
+  preCondition: z.string().optional().describe("前置条件，传空字符串可清空"),
+  preConditionFormat: z.enum(["TEXT", "RICHTEXT"]).optional().describe("前置条件格式，需同时传入preCondition"),
+  testSteps: TestStepsDTOSchema.strict().optional().describe("整体替换步骤，未传时保留原步骤"),
+  customFieldValues: z.record(z.unknown()).optional().describe("以get_testcase_field_config返回的自定义字段ID为键"),
+}).strict();
+
+const reservedKeys = new Set([...Object.keys(updateFields.shape), "id", "directoryId"]);
+
+export const UpdateTestcaseRequestSchema = updateFields.superRefine((params, ctx) => {
+  const { organizationId, testRepoId, testcaseId, customFieldValues, ...fields } = params;
+  const keys = Object.keys(customFieldValues ?? {});
+  if (!Object.keys(fields).length && !keys.length) {
+    ctx.addIssue({ code: "custom", message: "请至少指定一个需要更新的字段" });
+  }
+  if (params.preConditionFormat !== undefined && params.preCondition === undefined) {
+    ctx.addIssue({ code: "custom", path: ["preConditionFormat"], message: "请同时指定前置条件" });
+  }
+  for (const key of keys) {
+    if (!key.trim() || reservedKeys.has(key)) {
+      ctx.addIssue({ code: "custom", path: ["customFieldValues", key], message: "请使用自定义字段ID" });
+    }
+  }
+});
+
 // Schema for DeleteTestcase
 export const DeleteTestcaseRequestSchema = z.object({
   organizationId: z.string().describe("组织ID"),
@@ -202,6 +236,7 @@ export type SearchTestcasesRequest = z.infer<typeof SearchTestcasesRequestSchema
 export type SearchTestcasesResponse = z.infer<typeof SearchTestcasesResponseSchema>;
 export type GetTestcaseRequest = z.infer<typeof GetTestcaseRequestSchema>;
 export type GetTestcaseResponse = z.infer<typeof GetTestcaseResponseSchema>;
+export type UpdateTestcaseRequest = z.infer<typeof UpdateTestcaseRequestSchema>;
 export type DeleteTestcaseRequest = z.infer<typeof DeleteTestcaseRequestSchema>;
 export type DeleteTestcaseResponse = z.infer<typeof DeleteTestcaseResponseSchema>;
 
@@ -288,6 +323,20 @@ export async function getTestcase(params: GetTestcaseRequest): Promise<GetTestca
     : `/oapi/v1/testhub/organizations/${finalOrgId}/testRepos/${testRepoId}/testcases/${testcaseId}`;
   const response = await yunxiaoRequest(url, { method: 'GET' });
   return GetTestcaseResponseSchema.parse(response);
+}
+
+/**
+ * 更新测试用例。仅发送显式指定的字段，保留空字符串和空数组的清空语义。
+ */
+export async function updateTestcase(params: UpdateTestcaseRequest): Promise<{ success: true }> {
+  const { organizationId, testRepoId, testcaseId, customFieldValues, ...fields } = params;
+  const finalOrgId = await resolveOrganizationId(organizationId);
+  const url = isRegionEdition()
+    ? `/oapi/v1/testhub/testRepos/${testRepoId}/testcases/${testcaseId}`
+    : `/oapi/v1/testhub/organizations/${finalOrgId}/testRepos/${testRepoId}/testcases/${testcaseId}`;
+  // The API returns no body on success. yunxiaoRequest throws for non-2xx responses.
+  await yunxiaoRequest(url, { method: 'PUT', body: { ...customFieldValues, ...fields } });
+  return { success: true };
 }
 
 /**

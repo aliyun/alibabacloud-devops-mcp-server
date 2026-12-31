@@ -442,6 +442,7 @@ alibabacloud-devops-mcp-server integrates various tools, including:
 - `create_testcase`: [test management] Create a test case
 - `search_testcases`: [test management] Search test cases
 - `get_testcase`: [test management] Get test case information
+- `update_testcase`: [test management] Update the supplied fields of an existing test case. Labels and steps replace the whole list when supplied. Use `customFieldValues` for field IDs from `get_testcase_field_config`.
 - `delete_testcase`: [test management] Delete a test case
 - `list_test_plans`: [test management] Get test plan list
 - `get_test_result_list`: [test management] Get test case list in a test plan
